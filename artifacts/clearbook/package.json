@@ -30,6 +30,7 @@
     "@wallet-standard/app": "^1.1.1",
     "@wallet-standard/base": "^1.1.1",
     "@workspace/api-client-react": "workspace:*",
+    "@workspace/engine": "workspace:*",
     "bs58": "^6.0.0",
     "clsx": "catalog:",
     "compression": "^1.8.2",

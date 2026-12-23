@@ -72,11 +72,17 @@ const PUBLIC_WALLETS = [
   },
 ];
 
+/** Scripted ledgers. They open at once, since their history is part of the app and only prices are read. */
+const DEMO_LEDGERS = [
+  { id: "demo-holder", label: "Long term holder", description: "xStocks and Ondo positions with multiplier income and one transfer with unknown basis." },
+  { id: "demo-trader", label: "Active trader", description: "Twelve months of buys and sells across xStocks, Ondo and PreStocks." },
+];
+
 /**
- * The wallet behind the story when no connected wallet holds tokenized stocks. Real history from
- * mainnet, so every figure on the landing page can be checked on chain.
+ * The ledger behind the story when no connected wallet holds tokenized stocks. A demo one, so the
+ * landing page never waits for a wallet's history to be read from the chain.
  */
-const SHOWCASE = PUBLIC_WALLETS[0].address;
+const SHOWCASE = DEMO_LEDGERS[0].id;
 
 /** A portfolio answered before the wallet's indexing finished can still be missing positions. */
 function isIndexing(portfolio: Portfolio | undefined): boolean {
@@ -212,14 +218,14 @@ function Figure({ label, children, className, caps = true }: { label: string; ch
 }
 
 export default function Home() {
-  // probe: the footer lights report what this server has observed, so ask it to exercise every
+  // probe: the footer lights report what this page has observed, so ask it to exercise every
   // source it has not heard from. Cheap once the sources have answered and shared with Methodology.
   const { data: config } = useGetAppConfig({ probe: true }, { query: { queryKey: getGetAppConfigQueryKey({ probe: true }) } });
   const { method } = useCostMethod();
   const wallet = useWalletSession();
 
-  // The story reads a connected wallet when it holds tokenized stocks, otherwise the public
-  // showcase wallet. Both are real history from mainnet. A first request for a wallet starts its
+  // The story reads a connected wallet when it holds tokenized stocks, otherwise the demo ledger.
+  // A first request for a wallet starts its
   // indexing and answers with whatever is stored so far, so a wallet only counts as empty once
   // its indexing has finished, and the showcase waits for that answer so the scene does not
   // switch ledgers mid scroll.
@@ -292,7 +298,7 @@ export default function Home() {
   const latestStatement = storyStatements?.[0] ?? null;
   const eventsReady = !!storyEvents;
   const statementsReady = !!storyStatements;
-  const whose = ownHoldsStocks ? "your wallet" : "this wallet";
+  const whose = ownHoldsStocks ? "your wallet" : "this demo ledger";
   const openLots = columns.reduce((s, c) => s + c.layers.length, 0);
   const saleQuantity = storySaleQuantity(featured ?? undefined);
 
@@ -502,10 +508,10 @@ export default function Home() {
               >
                 <span className={cn("h-1.5 w-1.5 rounded-full", storyError ? "bg-destructive" : "bg-primary animate-pulse-dot")} />
                 {storyError
-                  ? "The ledger could not be read. The API did not respond."
+                  ? "This ledger could not be opened."
                   : ownHoldsStocks
                     ? "Read live from your wallet. Hover a column to read it, click one to open your ledger."
-                    : "Read live from a public wallet on Solana mainnet. Hover a column to read it, click one to open the ledger."}
+                    : "Demo ledger, scripted trades with current prices. Hover a column to read it, click one to open it."}
               </motion.div>
             </Chapter>
 
@@ -593,14 +599,14 @@ export default function Home() {
                 <div className="md:max-w-[560px]">
                   <Eyebrow index={4}>Marks</Eyebrow>
                   <Headline lines={["Marked", "to market."]} />
-                  <Lede>Pyth, Jupiter or the issuer, with the source and age beside every price.</Lede>
+                  <Lede>Every price shows its source and its age.</Lede>
                 </div>
                 <div className="flex flex-wrap items-end gap-x-12 gap-y-6 md:justify-end md:border-l md:hairline md:pl-12">
                   <Figure label="Net value">
                     <motion.span>{netText}</motion.span>
                   </Figure>
                   <Figure label={`Unrealized, ${method.toUpperCase()}`}>
-                    <motion.span className="text-success">{unrealizedText}</motion.span>
+                    <motion.span className={(storyPortfolio?.totals.unrealizedPnl ?? 0) < 0 ? "text-destructive" : "text-success"}>{unrealizedText}</motion.span>
                   </Figure>
                 </div>
               </div>
@@ -693,6 +699,23 @@ export default function Home() {
                       <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-500 ease-out-expo group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                     </button>
                   )}
+                </div>
+                <div className="mt-2.5 flex flex-wrap items-center gap-2 wide:justify-center">
+                  <span className="mr-1 text-[12px] text-foreground/55">Demo ledgers, open at once</span>
+                  {DEMO_LEDGERS.map((d) => (
+                    <button
+                      key={d.id}
+                      type="button"
+                      onClick={() => setLocation(`/w/${d.id}`)}
+                      title={d.description}
+                      data-cursor="Open"
+                      className="group inline-flex h-8 items-center gap-2 rounded-full border hairline bg-white/[0.03] px-3.5 text-[12px] text-foreground transition-all duration-300 hover:border-primary/50 hover:bg-primary/10"
+                    >
+                      <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden />
+                      {d.label}
+                      <ArrowUpRight className="h-3.5 w-3.5 text-foreground/50 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary" />
+                    </button>
+                  ))}
                 </div>
                 <div className="mt-2.5 flex flex-wrap items-center gap-2 wide:justify-center">
                   <span className="mr-1 text-[12px] text-foreground/55">Public wallets, read live from chain</span>

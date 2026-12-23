@@ -1,5 +1,5 @@
-// Produces the Vercel build output for the whole app: the web app as static files and the API as
-// one function that answers everything under /api. Vercel runs this through vercel.json and picks
+// Produces the Vercel build output for the whole app: the web app as static files and the gateway
+// as one small function under /api. Vercel runs this through vercel.json and picks
 // up .vercel/output on its own. Run it locally to inspect the result.
 import { execSync } from "node:child_process";
 import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
@@ -15,15 +15,13 @@ function run(command, env = {}) {
 }
 
 rmSync(out, { recursive: true, force: true });
-run("pnpm --filter @workspace/clearbook run build", { BASE_PATH: "/", PORT: "5173" });
-run("pnpm --filter @workspace/api-server run build", { API_ENTRY: "src/handler.ts", API_OUT_DIR: "dist-vercel" });
-
 mkdirSync(functionDir, { recursive: true });
-cpSync(path.join(root, "artifacts", "clearbook", "dist", "public"), path.join(out, "static"), { recursive: true });
-cpSync(path.join(root, "artifacts", "api-server", "dist-vercel"), functionDir, { recursive: true });
+run("pnpm --filter @workspace/clearbook run build", { BASE_PATH: "/", PORT: "5173" });
+run("pnpm --filter @workspace/gateway run build", { GATEWAY_OUT_DIR: functionDir });
 
-// An index run keeps working after its response is out, up to the RPC budget of 150 seconds on the
-// public endpoint, so the function gets the longest duration the free plan allows.
+cpSync(path.join(root, "artifacts", "clearbook", "dist", "public"), path.join(out, "static"), { recursive: true });
+
+// Every request forwards one read, with a provider and a public attempt of 15 seconds each at most.
 writeFileSync(
   path.join(functionDir, ".vc-config.json"),
   JSON.stringify(
@@ -33,7 +31,7 @@ writeFileSync(
       launcherType: "Nodejs",
       shouldAddHelpers: false,
       supportsResponseStreaming: true,
-      maxDuration: 300,
+      maxDuration: 40,
     },
     null,
     2,

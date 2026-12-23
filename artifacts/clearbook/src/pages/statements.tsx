@@ -71,7 +71,7 @@ export default function Statements() {
         : "A statement records holdings, trades and realized gains for a chosen period.",
   });
 
-  // Statement periods are UTC calendar days on the server, so the form works in UTC days as well.
+  // Statement periods are UTC calendar days, so the form works in UTC days as well.
   const today = utcDay(new Date());
   const [newStart, setNewStart] = useState(utcDay(new Date(), { day: 1 }));
   const [newEnd, setNewEnd] = useState(today);

@@ -64,7 +64,7 @@ export function formatDate(value: string | Date | null | undefined): string {
 
 /**
  * "Sep 19, 2026" for a calendar day such as a statement period bound. Period days are UTC days on the
- * server and arrive as midnight UTC, so they are printed as that day everywhere instead of shifting a
+ * ledger engine and arrive as midnight UTC, so they are printed as that day everywhere instead of shifting a
  * day earlier for viewers west of UTC.
  */
 export function formatDay(value: string | Date | null | undefined): string {

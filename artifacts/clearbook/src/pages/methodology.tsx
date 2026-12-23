@@ -12,8 +12,8 @@ const FILTER_INPUT =
   "h-9 w-full rounded-lg border hairline bg-white/[0.03] px-3 text-[13px] text-foreground placeholder:text-muted-foreground/60 transition-colors focus:border-primary/50 focus:bg-white/[0.05] focus:outline-none";
 
 export default function Methodology() {
-  // The status cards ask the API to exercise any source it has not heard from yet, so a fresh
-  // instance reports observed state instead of "no request yet".
+  // The status cards ask every source that has not been heard from yet, so a fresh page reports
+  // observed state instead of "not asked yet".
   const { data: config, isLoading: isConfigLoading } = useGetAppConfig({ probe: true });
   const { data: issuers, isLoading: isIssuersLoading } = useListIssuers();
   const { data: assets, isLoading: isAssetsLoading } = useListAssets();
@@ -112,7 +112,7 @@ export default function Methodology() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-12 text-[15px] leading-[1.8] text-muted-foreground">
                   <div className="flex flex-col gap-4">
                     <h3 className="text-foreground font-medium">Marks</h3>
-                    <p>Each position is marked with the first price available in this order: Pyth Pro, Jupiter, PreStocks, demo snapshot. The source and the age of the price are shown next to every mark. Where a reference price for the underlying stock exists, the difference between the token price and that reference and the session state of the underlying market are shown under the mark.</p>
+                    <p>Each position is marked with the first price available in this order: Pyth when this site has a feed for it, Jupiter, PreStocks, demo snapshot. The source and the age of the price are shown next to every mark. Where a reference price for the underlying stock exists, the difference between the token price and that reference and the session state of the underlying market are shown under the mark.</p>
                     <p>Statement values use the marks available when the statement is generated. Historical marks at period boundaries are not reconstructed.</p>
                   </div>
                   <div className="flex flex-col gap-4">
@@ -131,7 +131,7 @@ export default function Methodology() {
                   <p>A statement covers a chosen period and cost method and contains opening and closing values, holdings, activity, closed lots, corporate actions, assumptions and the data sources used. Its SHA-256 hash covers the statement body, including the generation time, without the statement id. Generating a new statement for the same period produces a new document with its own hash. CSV and PDF exports carry the same figures and the same hash.</p>
                   <p>Notarizing a statement writes its hash to Solana in a memo transaction signed by the connected wallet. Verification checks memo inclusion, not signer identity. It confirms that the transaction succeeded and contains the memo with the hash, then records the signature, the confirmed slot and the signing account. It does not check who that account is, so a proof shows that the hash existed at that slot, not who published it. When no wallet is connected the hash is stored and the proof is labeled simulated. A simulated proof is not evidence of anything on chain.</p>
                   <p>The tax lot export lists every lot relieved by a sale or a wrapper swap in one UTC calendar year, in the column order of Form 1099-B so the figures carry to Form 8949. Transfers out are not disposals. Rows with an estimated or unknown basis show their proceeds and leave the gain blank. A loss with a buy of the same stock within 30 days before or after the sale, in any wrapper, carries a wash sale flag. The flag is a check for you to review. Clearbook adjusts no basis and files nothing.</p>
-                  <p>Simulated sales and the statements you generate are private to your browser. Clearbook keeps a random id in local storage and sends it with each request, so two people opening the same wallet address see the same chain data and their own simulations. The id names a browser, not a person. Clearing site data starts a fresh view and leaves the chain data unchanged.</p>
+                  <p>Clearbook has no database and no accounts. Ledgers are rebuilt in your browser and stay there, with your simulated sales and your statements. Opening a statement needs the browser that generated it, so share the CSV or the PDF. Clearing site data removes everything and the next visit reads the chain again.</p>
                 </div>
               </Reveal>
             </section>

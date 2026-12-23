@@ -5,7 +5,7 @@ import { Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
 import { WalletSessionProvider } from '@/lib/wallet';
 import { WalletPicker } from '@/components/wallet-picker';
 import { ScrollReset } from '@/components/layout/scroll-reset';
-import { installViewerHeader } from '@/lib/viewer';
+import { installLocalApi } from '@/lib/api';
 
 import Home from '@/pages/home';
 import NotFound from '@/pages/not-found';
@@ -15,7 +15,7 @@ import NotFound from '@/pages/not-found';
 const WalletSection = lazy(() => import('@/pages/wallet-section'));
 const Methodology = lazy(() => import('@/pages/methodology'));
 
-installViewerHeader();
+installLocalApi();
 
 const queryClient = new QueryClient({
   defaultOptions: {

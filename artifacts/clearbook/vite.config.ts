@@ -2,9 +2,11 @@ import path from 'path';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import compression from 'compression';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 
 import runtimeErrorOverlay from '@replit/vite-plugin-runtime-error-modal';
+
+import { gateway } from '../gateway/src/gateway';
 
 const rawPort = process.env.PORT;
 
@@ -43,6 +45,19 @@ function devCompression(): Plugin {
   };
 }
 
+/** Answers /api from the same gateway the deployment runs, so development needs one process. */
+function devGateway(): Plugin {
+  return {
+    name: 'clearbook-dev-gateway',
+    apply: 'serve',
+    configureServer(server) {
+      const env = loadEnv(server.config.mode, path.resolve(import.meta.dirname, '../..'), '');
+      for (const [name, value] of Object.entries(env)) process.env[name] ??= value;
+      server.middlewares.use(`${server.config.base.replace(/\/$/, '')}/api`, (req, res) => void gateway(req, res));
+    },
+  };
+}
+
 /** Third party code split by how often it changes and by which pages need it. */
 function vendorChunk(rawId: string): string | undefined {
   // Virtual ids (the preload helper, CommonJS interop wrappers) carry a \0 prefix and a query.
@@ -65,6 +80,7 @@ export default defineConfig({
     tailwindcss(),
     runtimeErrorOverlay(),
     devCompression(),
+    devGateway(),
     ...(process.env.NODE_ENV !== 'production' &&
     process.env.REPL_ID !== undefined
       ? [
@@ -143,19 +159,6 @@ export default defineConfig({
         './src/components/three/strata-scene.tsx',
       ],
     },
-    // Outside Replit there is no platform proxy in front of the two services.
-    // Set API_PROXY_TARGET (for example http://localhost:8080) to forward /api calls.
-    ...(process.env.API_PROXY_TARGET
-      ? {
-          proxy: {
-            [`${basePath.replace(/\/$/, '')}/api`]: {
-              target: process.env.API_PROXY_TARGET,
-              changeOrigin: true,
-              rewrite: (p: string) => p.replace(basePath.replace(/\/$/, ''), ''),
-            },
-          },
-        }
-      : {}),
   },
   preview: {
     port,

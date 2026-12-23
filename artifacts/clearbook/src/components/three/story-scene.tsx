@@ -181,9 +181,10 @@ function StoryRig({
     f4.position.set(0, tallest * 1.4 + 0.5, fitZ * 1.02);
     f4.target.set(0, tallest * 0.24, 0);
 
-    // Proof: low and slightly off axis, the beam crosses the frame.
-    f5.position.set(-1.4, tallest * 0.3 + 0.4, fitZ * 0.9);
-    f5.target.set(0, tallest * 0.42, 0);
+    // Proof: low and slightly off axis, the beam crosses the frame. The row stands beside the copy.
+    const proofX = shiftFor(0.9);
+    f5.position.set(proofX - 1.4, tallest * 0.3 + 0.4, fitZ * 0.96);
+    f5.target.set(proofX, tallest * 0.42, 0);
 
     // Open: a slow turntable around the whole ledger, only while frames are drawn continuously.
     const turn = reduced || !continuous ? 0.35 : 0.35 + Math.sin(sceneTime() * 0.11) * 0.5;
