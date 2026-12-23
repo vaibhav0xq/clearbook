@@ -5,10 +5,9 @@ info:
   version: 0.1.0
   description: >-
     Clearbook API. Issuer-aware brokerage statements for tokenized stocks on Solana.
-    Simulated sales and generated statements are private to the browser that made them.
-    Clients send a random id of 8 to 64 letters, digits, underscores or hyphens in the
-    x-clearbook-viewer header on every request. Requests without it see only chain and demo data,
-    and a simulated sale needs one.
+    The web app answers these routes inside the page, so ledgers, simulated sales and generated
+    statements stay in the visitor's browser. `artifacts/gateway` serves the same routes over HTTP
+    for local tools.
 servers:
   - url: /api
     description: Base API path
@@ -51,7 +50,7 @@ paths:
           required: false
           schema:
             type: boolean
-          description: When true, pricing sources this instance has not heard from yet are exercised once within a short deadline, so their reported state is observed rather than assumed. Status pages set it; other callers leave it off.
+          description: When true, pricing sources this page has not heard from yet are exercised once within a short deadline, so their reported state is observed rather than assumed. Status pages set it; other callers leave it off.
       responses:
         "200":
           description: Configuration
@@ -410,7 +409,7 @@ paths:
       operationId: prepareNotarization
       tags: [statements]
       summary: Memo payload the wallet signs to notarize the statement
-      description: Only the browser that generated the statement can notarize it. A shared link reads the statement and its exports but cannot write a proof to it.
+      description: The memo must be signed by the wallet the statement belongs to.
       parameters:
         - $ref: "#/components/parameters/StatementId"
         - name: payer
@@ -434,7 +433,7 @@ paths:
       operationId: submitNotarization
       tags: [statements]
       summary: Record a signed memo transaction or create a simulated proof
-      description: Only the browser that generated the statement can notarize it.
+      description: The transaction must carry the statement hash and the signature of the wallet the statement belongs to.
       parameters:
         - $ref: "#/components/parameters/StatementId"
       requestBody:
@@ -1567,7 +1566,7 @@ components:
           $ref: "#/components/schemas/StatementProof"
         ownedByViewer:
           type: boolean
-          description: True when this browser generated the statement and may notarize it. A shared link reads the statement but cannot write a proof.
+          description: True when this browser holds the statement and may notarize it.
         csvUrl:
           type: string
         pdfUrl:

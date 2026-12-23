@@ -11,6 +11,7 @@ import { Figure } from "@/components/figure";
 import { DataTable, TableHeader, TableHead, TableBody, TableRow, TableCell } from "@/components/data-table";
 import { Panel, Skeleton, ErrorState, Pill, SectionTitle } from "@/components/surface";
 import { Reveal } from "@/components/motion/reveal";
+import { downloadFile } from "@/lib/download";
 import { cn } from "@/lib/utils";
 
 const PROOF_TITLE: Record<string, string> = {
@@ -20,6 +21,13 @@ const PROOF_TITLE: Record<string, string> = {
   simulated: "Simulated proof recorded",
   failed: "Proof failed",
 };
+
+/** The CSV and the PDF are for people. The JSON is the hashed document, which `verifier/` reads. */
+const EXPORTS = [
+  { format: "csv", title: "Rows for a spreadsheet" },
+  { format: "pdf", title: "Printable statement" },
+  { format: "json", title: "Hashed document, for the verifier" },
+];
 
 function CopyHash({ value }: { value: string }) {
   const [copied, setCopied] = useState(false);
@@ -65,7 +73,7 @@ export default function StatementDetail() {
     query: {
       queryKey: getGetStatementQueryKey(statementId),
       enabled: !!statementId,
-      // Reading the statement re-checks a pending proof on the server, so polling settles it.
+      // Reading the statement re-checks a pending proof on chain, so polling settles it.
       refetchInterval: (query) => (query.state.data?.proof.status === "pending" ? 4000 : false),
     },
   });
@@ -81,9 +89,7 @@ export default function StatementDetail() {
   const notarizationParams = payer ? { payer } : {};
 
   const proofOpen = statement?.proof.status === "none" || statement?.proof.status === "failed";
-  // A shared link reads the statement. Only the browser that generated it can write a proof.
   const canNotarize = proofOpen && statement?.ownedByViewer;
-  const foreign = proofOpen && statement && !statement.ownedByViewer;
   const {
     data: notarizationPayload,
     error: notarizationError,
@@ -111,9 +117,19 @@ export default function StatementDetail() {
     return total && total > 0 ? `${formatUSD(total)}, ${label}` : label;
   };
 
-  const apiBase = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/api`;
-  const csvUrl = `${apiBase}/statements/${statementId}/export.csv`;
-  const pdfUrl = `${apiBase}/statements/${statementId}/export.pdf`;
+  const [exporting, setExporting] = useState<string | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const exportAs = async (format: string) => {
+    setExporting(format);
+    setExportError(null);
+    try {
+      await downloadFile(`/api/statements/${statementId}/export.${format}`, `clearbook-statement.${format}`);
+    } catch (e) {
+      setExportError(e instanceof Error ? e.message : "Download failed.");
+    } finally {
+      setExporting(null);
+    }
+  };
 
   return (
     <div className="flex flex-col gap-12 pb-16 md:gap-16">
@@ -159,23 +175,21 @@ export default function StatementDetail() {
                     </Pill>
                   </div>
                   <div className="flex items-center gap-3">
-                    <a
-                      href={csvUrl}
-                      download
-                      className="group flex items-center gap-2 rounded-full border hairline bg-white/[0.03] px-4 py-1.5 text-[12px] text-foreground transition-colors hover:border-white/20 hover:bg-white/[0.06]"
-                    >
-                      <Download className="h-3.5 w-3.5 text-muted-foreground transition-colors group-hover:text-foreground" />
-                      CSV
-                    </a>
-                    <a
-                      href={pdfUrl}
-                      download
-                      className="group flex items-center gap-2 rounded-full border hairline bg-white/[0.03] px-4 py-1.5 text-[12px] text-foreground transition-colors hover:border-white/20 hover:bg-white/[0.06]"
-                    >
-                      <Download className="h-3.5 w-3.5 text-muted-foreground transition-colors group-hover:text-foreground" />
-                      PDF
-                    </a>
+                    {EXPORTS.map((e) => (
+                      <button
+                        key={e.format}
+                        type="button"
+                        title={e.title}
+                        disabled={exporting !== null}
+                        onClick={() => void exportAs(e.format)}
+                        className="group flex items-center gap-2 rounded-full border hairline bg-white/[0.03] px-4 py-1.5 text-[12px] text-foreground transition-colors hover:border-white/20 hover:bg-white/[0.06] disabled:opacity-60"
+                      >
+                        <Download className={cn("h-3.5 w-3.5 text-muted-foreground transition-colors group-hover:text-foreground", exporting === e.format && "animate-pulse")} />
+                        {e.format.toUpperCase()}
+                      </button>
+                    ))}
                   </div>
+                  {exportError && <span className="text-[12px] text-destructive">{exportError}</span>}
                 </div>
               </div>
 
@@ -263,9 +277,6 @@ export default function StatementDetail() {
                       <span className="flex items-center gap-2 text-[12px] text-muted-foreground">
                         <Clock className="h-3.5 w-3.5 animate-spin" /> Preparing the memo transaction
                       </span>
-                    )}
-                    {foreign && (
-                      <span className="text-[12px] text-muted-foreground">This statement was generated in another browser. Proofs are recorded from the browser that generated the statement.</span>
                     )}
                     {canNotarize && !notarizationPayload && notarizationError && (
                       <div className="flex flex-col gap-1.5">

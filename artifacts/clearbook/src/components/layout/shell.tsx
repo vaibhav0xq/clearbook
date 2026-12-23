@@ -191,7 +191,7 @@ export function Shell({ address, children }: ShellProps) {
     wasIndexing.current = indexing;
   }, [status?.state, queryClient, address]);
 
-  // Simulated sales are recorded events, so clearing them is a ledger change and goes through the API.
+  // Simulated sales are recorded events, so clearing them is a ledger change and goes through the ledger engine.
   const handleClearSimulated = async () => {
     await resetWallet.mutateAsync({ address });
     await invalidateWalletQueries(queryClient, address);

@@ -1,6 +1,6 @@
 # Clearbook statement verifier
 
-This command verifies that a Clearbook API response still matches its SHA-256 statement hash. It can also read a Solana memo transaction and confirm its memo, signer, slot and block time. A matching memo proves that the signer recorded the statement hash on chain. It only establishes account ownership when the statement address signed the transaction.
+This command verifies that a Clearbook statement still matches its SHA-256 statement hash. It can also read a Solana memo transaction and confirm its memo, signer, slot and block time. A matching memo proves that the signer recorded the statement hash on chain. It only establishes account ownership when the statement address signed the transaction.
 
 ## Build
 
@@ -14,14 +14,13 @@ The binary is written to `verifier/target/release/clearbook-verify`.
 
 ## Usage
 
-Save an API response and verify it offline:
+Open a statement in Clearbook, download its JSON and verify it offline:
 
 ```sh
-curl http://localhost:8080/api/statements/STATEMENT_ID > statement.json
 verifier/target/release/clearbook-verify --file statement.json --offline
 ```
 
-Fetch a statement from the API and verify its proof:
+Check its proof on Solana as well by leaving out `--offline`. The local API works too, after `PORT=8080 pnpm --filter @workspace/gateway run serve`:
 
 ```sh
 verifier/target/release/clearbook-verify \

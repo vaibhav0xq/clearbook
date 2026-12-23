@@ -24,22 +24,21 @@ class InputError(Exception):
     pass
 
 
-def request(url: str, viewer: str | None) -> urllib.request.Request:
-    headers = {"x-clearbook-viewer": viewer} if viewer else {}
-    return urllib.request.Request(url, headers=headers)
+def request(url: str) -> urllib.request.Request:
+    return urllib.request.Request(url)
 
 
-def fetch_json(url: str, viewer: str | None = None) -> Any:
+def fetch_json(url: str) -> Any:
     try:
-        with urllib.request.urlopen(request(url, viewer), timeout=30) as response:
+        with urllib.request.urlopen(request(url), timeout=30) as response:
             return json.load(response)
     except (OSError, urllib.error.HTTPError, json.JSONDecodeError) as exc:
         raise InputError(f"Could not read {url}: {exc}") from exc
 
 
-def fetch_text(url: str, viewer: str | None = None) -> str:
+def fetch_text(url: str) -> str:
     try:
-        with urllib.request.urlopen(request(url, viewer), timeout=30) as response:
+        with urllib.request.urlopen(request(url), timeout=30) as response:
             return response.read().decode("utf-8")
     except (OSError, urllib.error.HTTPError, UnicodeError) as exc:
         raise InputError(f"Could not read {url}: {exc}") from exc
@@ -220,13 +219,13 @@ def compare_closed(expected: list[Any], actual: list[dict[str, Any]]) -> tuple[i
     return len(expected), differences, notices
 
 
-def fetch_activity(base: str, wallet: str, method: str, viewer: str | None) -> dict[str, Any]:
+def fetch_activity(base: str, wallet: str, method: str) -> dict[str, Any]:
     items: list[dict[str, Any]] = []
     cursor = None
     seen = set()
     total = None
     while True:
-        page = fetch_json(endpoint(base, wallet, "activity", method=method, limit=500, cursor=cursor), viewer)
+        page = fetch_json(endpoint(base, wallet, "activity", method=method, limit=500, cursor=cursor))
         if not isinstance(page, dict) or not isinstance(page.get("items"), list) or not isinstance(page.get("total"), int):
             raise InputError("Activity response cannot prove that history is complete.")
         if total is None:
@@ -254,13 +253,12 @@ def api_inputs(
     wallet: str,
     method: str,
     year: int | None,
-    viewer: str | None,
 ) -> tuple[Any, Any, list[dict[str, Any]], dict[str, Decimal], list[dict[str, Any]]]:
-    activity = fetch_activity(base, wallet, method, viewer)
-    lots = fetch_json(endpoint(base, wallet, "lots", method=method), viewer)
-    actions = fetch_json(endpoint(base, wallet, "events"), viewer)
-    portfolio = fetch_json(endpoint(base, wallet, "portfolio", method=method), viewer)
-    report = fetch_json(endpoint(base, wallet, "tax-lots", method=method), viewer)
+    activity = fetch_activity(base, wallet, method)
+    lots = fetch_json(endpoint(base, wallet, "lots", method=method))
+    actions = fetch_json(endpoint(base, wallet, "events"))
+    portfolio = fetch_json(endpoint(base, wallet, "portfolio", method=method))
+    report = fetch_json(endpoint(base, wallet, "tax-lots", method=method))
     portfolio_multipliers = {}
     for position in portfolio.get("positions", []):
         info = position.get("multiplier") or {}
@@ -272,7 +270,7 @@ def api_inputs(
     years = [year] if year is not None else [item["year"] for item in report.get("years", [])]
     tax_rows: list[dict[str, Any]] = []
     for tax_year in years:
-        text = fetch_text(endpoint(base, wallet, "tax-lots/export.csv", method=method, year=tax_year), viewer)
+        text = fetch_text(endpoint(base, wallet, "tax-lots/export.csv", method=method, year=tax_year))
         tax_rows.extend(tax_rows_from_csv(text))
     return activity, lots, tax_rows, current, actions
 
@@ -286,7 +284,6 @@ def run(argv: list[str] | None = None) -> int:
     parser.add_argument("--tax-lots")
     parser.add_argument("--method", choices=["fifo", "lifo", "hifo"])
     parser.add_argument("--tax-year", type=int)
-    parser.add_argument("--viewer")
     args = parser.parse_args(argv)
 
     if not args.api and not args.events:
@@ -315,7 +312,7 @@ def run(argv: list[str] | None = None) -> int:
     for method in methods:
         if args.api:
             api_event_data, lot_data, tax_data, multipliers, actions = api_inputs(
-                args.api, args.wallet, method, args.tax_year, args.viewer
+                args.api, args.wallet, method, args.tax_year
             )
             event_data = saved_events if saved_events is not None else api_event_data
             if is_document and event_differences is None:

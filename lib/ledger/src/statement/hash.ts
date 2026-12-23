@@ -1,4 +1,5 @@
-import { createHash } from "node:crypto";
+import { sha256 } from "@noble/hashes/sha2";
+import { bytesToHex } from "@noble/hashes/utils";
 
 /** Serializes a value with sorted object keys so the hash is stable. */
 export function canonicalJson(value: unknown): string {
@@ -20,7 +21,7 @@ function sortValue(value: unknown): unknown {
 }
 
 export function sha256Hex(input: string | Uint8Array): string {
-  return createHash("sha256").update(input).digest("hex");
+  return bytesToHex(sha256(input));
 }
 
 export function hashStatement(body: unknown): string {

@@ -8,6 +8,7 @@ export type BodyType<T> = T;
 
 export type AuthTokenGetter = () => Promise<string | null> | string | null;
 export type DefaultHeadersGetter = () => Record<string, string> | null;
+export type Transport = (input: RequestInfo | URL, init: RequestInit) => Promise<Response>;
 
 const NO_BODY_STATUS = new Set([204, 205, 304]);
 const DEFAULT_JSON_ACCEPT = "application/json, application/problem+json";
@@ -19,6 +20,7 @@ const DEFAULT_JSON_ACCEPT = "application/json, application/problem+json";
 let _baseUrl: string | null = null;
 let _authTokenGetter: AuthTokenGetter | null = null;
 let _defaultHeadersGetter: DefaultHeadersGetter | null = null;
+let _transport: Transport | null = null;
 
 /**
  * Set a base URL that is prepended to every relative request URL
@@ -53,6 +55,14 @@ export function setAuthTokenGetter(getter: AuthTokenGetter | null): void {
  */
 export function setDefaultHeadersGetter(getter: DefaultHeadersGetter | null): void {
   _defaultHeadersGetter = getter;
+}
+
+/**
+ * Replace the network. Every request goes to `transport` instead of `fetch`, for an app that
+ * answers its own API. Pass `null` to use the network again.
+ */
+export function setTransport(transport: Transport | null): void {
+  _transport = transport;
 }
 
 function isRequest(input: RequestInfo | URL): input is Request {
@@ -377,7 +387,7 @@ export async function customFetch<T = unknown>(
 
   const requestInfo = { method, url: resolveUrl(input) };
 
-  const response = await fetch(input, { ...init, method, headers });
+  const response = await (_transport ?? fetch)(input, { ...init, method, headers });
 
   if (!response.ok) {
     const errorData = await parseErrorBody(response, method);

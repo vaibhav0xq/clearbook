@@ -1,16 +1,8 @@
-import { viewerHeader } from "@/lib/viewer";
+import { apiFetch, apiUrl } from "@/lib/api";
 
-/** Absolute path of an API route under the app's base path. */
-export function apiUrl(path: string): string {
-  return `${import.meta.env.BASE_URL.replace(/\/$/, "")}${path}`;
-}
-
-/**
- * Downloads a file from the API with this browser's session id, so rows that are private to this
- * browser, such as simulated sales, are included. A plain link would not carry the id.
- */
+/** Builds a file with the ledger engine and saves it. A plain link would ask the host, which has no ledger. */
 export async function downloadFile(path: string, fallbackName: string): Promise<void> {
-  const response = await fetch(apiUrl(path), { headers: viewerHeader() });
+  const response = await apiFetch(apiUrl(path));
   if (!response.ok) {
     let message = `Download failed with status ${response.status}.`;
     try {
